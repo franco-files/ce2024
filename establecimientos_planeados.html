@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Censos Económicos 2024 - Establecimientos Planeados</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    
+    <!-- MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" />
+    
+    <!-- Leaflet and MarkerCluster JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+        
+        .sidebar {
+            width: 350px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .title-container {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .title-line1 {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .title-line2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 5px 0 0 0;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        select:focus, input:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(-1px);
+        }
+        
+        button {
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: 10px;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(238, 90, 36, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #ee5a24 0%, #ff6b6b 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(238, 90, 36, 0.6);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            line-height: 1.6;
+            font-size: 13px;
+        }
+        
+        .legend h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+        
+        .legend-circle {
+            display: inline-block;
+            border-radius: 50%;
+            margin-right: 8px;
+            border: 2px solid #2c3e50;
+            vertical-align: middle;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+            backdrop-filter: blur(10px);
+        }
+        
+        .summary-stats {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .stat-label {
+            font-weight: 600;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #ffd700;
+        }
+        
+        /* Custom cluster styles */
+        .custom-cluster {
+            background-clip: padding-box;
+            border-radius: 50%;
+            text-align: center;
+            font-weight: bold;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-shadow: 0 0 4px rgba(0,0,0,0.7);
+            border: 3px solid rgba(255,255,255,0.8);
+        }
+        
+        /* Data table styles */
+        .data-table-container {
+            margin-top: 20px;
+            max-height: 250px;
+            overflow-y: auto;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            font-size: 12px;
+        }
+        
+        th {
+            background: rgba(255,255,255,0.2);
+            position: sticky;
+            top: 0;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+        
+        td {
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="title-container">
+                <h1 class="title-line1">Censos Económicos 2024</h1>
+                <h1 class="title-line1">Operativo Masivo</h1>
+                <h2 class="title-line2">Establecimientos Planeados</h2>
+            </div>
+            
+            <div class="form-group">
+                <label for="locality-select">Filtrar por Localidad:</label>
+                <select id="locality-select">
+                    <option value="">Mostrar Todas las Localidades</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="estab-filter">Filtrar por Establecimientos:</label>
+                <select id="estab-filter">
+                    <option value="">Todos</option>
+                    <option value="small">Pequeños (1-100)</option>
+                    <option value="medium">Medianos (101-1,000)</option>
+                    <option value="large">Grandes (1,001-10,000)</option>
+                    <option value="very-large">Muy Grandes (10,000+)</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="color-select">Color de Burbujas:</label>
+                <select id="color-select">
+                    <option value="#e74c3c">Rojo</option>
+                    <option value="#3498db">Azul</option>
+                    <option value="#2ecc71">Verde</option>
+                    <option value="#f39c12">Naranja</option>
+                    <option value="#9b59b6">Morado</option>
+                    <option value="#1abc9c">Verde Azulado</option>
+                    <option value="#34495e">Gris Oscuro</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="max-radius">Tamaño Máximo de Burbuja (px):</label>
+                <input type="number" id="max-radius" value="40" min="10" max="100">
+            </div>
+            
+            <button id="generate-map">Actualizar Mapa</button>
+            
+            <div id="status" class="status"></div>
+            
+            <div id="summary-stats" class="summary-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Localidades:</span>
+                    <span class="stat-value" id="localities-count">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Total Establecimientos:</span>
+                    <span class="stat-value" id="establishments-total">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Promedio por Localidad:</span>
+                    <span class="stat-value" id="establishments-avg">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Mayor Concentración:</span>
+                    <span class="stat-value" id="max-establishment">--</span>
+                </div>
+            </div>
+            
+            <div class="form-group" style="margin-top: 20px;">
+                <button id="toggle-data" style="background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%); box-shadow: 0 4px 15px rgba(127, 140, 141, 0.4);">Mostrar/Ocultar Tabla</button>
+            </div>
+            
+            <div id="data-table-container" class="data-table-container hidden">
+                <table id="data-table">
+                    <thead>
+                        <tr>
+                            <th>Cve Geo</th>
+                            <th>Localidad</th>
+                            <th>Establecimientos</th>
+                            <th>Coordenadas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Table rows will be dynamically inserted -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="map"></div>
+    </div>
+    
+    <script>
+        // =====================================================
+        // EMBEDDED DATA
+        // =====================================================
+        const embeddedData = [
+            { "CveGeo": "080010001", "NomLoc": "Miguel Ahumada", "Estab": 411, "Xcoord": -106.5124, "Ycoord": 30.6177 },
+            { "CveGeo": "080010351", "NomLoc": "Villa Ahumada y Anexas", "Estab": 7, "Xcoord": -106.8146, "Ycoord": 30.5344 },
+            { "CveGeo": "080050001", "NomLoc": "Ascensión", "Estab": 563, "Xcoord": -107.9959, "Ycoord": 31.0922 },
+            { "CveGeo": "080050068", "NomLoc": "Puerto Palomas de Villa", "Estab": 301, "Xcoord": -107.6281, "Ycoord": 31.783 },
+            { "CveGeo": "080100001", "NomLoc": "San Buenaventura", "Estab": 412, "Xcoord": -107.4713, "Ycoord": 29.8434 },
+            { "CveGeo": "080100005", "NomLoc": "Ejido Benito Juárez", "Estab": 236, "Xcoord": -106.8845, "Ycoord": 30.15 },
+            { "CveGeo": "080100026", "NomLoc": "Flores Magón", "Estab": 164, "Xcoord": -106.9635, "Ycoord": 29.9444 },
+            { "CveGeo": "080100082", "NomLoc": "Constitución", "Estab": 92, "Xcoord": -106.7919, "Ycoord": 29.9206 },
+            { "CveGeo": "080130001", "NomLoc": "Casas Grandes", "Estab": 225, "Xcoord": -107.9488, "Ycoord": 30.3757 },
+            { "CveGeo": "080130018", "NomLoc": "Juan Mata Ortíz", "Estab": 36, "Xcoord": -108.022, "Ycoord": 30.1804 },
+            { "CveGeo": "080230001", "NomLoc": "Hermenegildo Galeana", "Estab": 36, "Xcoord": -107.6167, "Ycoord": 30.1129 },
+            { "CveGeo": "080280001", "NomLoc": "Guadalupe", "Estab": 94, "Xcoord": -106.1018, "Ycoord": 31.3901 },
+            { "CveGeo": "080350001", "NomLoc": "Janos", "Estab": 182, "Xcoord": -108.1898, "Ycoord": 30.8873 },
+            { "CveGeo": "080370001", "NomLoc": "Juárez", "Estab": 36822, "Xcoord": -106.485, "Ycoord": 31.7465 },
+            { "CveGeo": "080370633", "NomLoc": "Samalayuca", "Estab": 58, "Xcoord": -106.4769, "Ycoord": 31.3448 },
+            { "CveGeo": "080370635", "NomLoc": "San Isidro", "Estab": 60, "Xcoord": -106.2811, "Ycoord": 31.5466 },
+            { "CveGeo": "080500001", "NomLoc": "Nuevo Casas Grandes", "Estab": 2630, "Xcoord": -107.9121, "Ycoord": 30.414 },
+            { "CveGeo": "080530001", "NomLoc": "Praxedis G. Guerrero", "Estab": 116, "Xcoord": -106.0054, "Ycoord": 31.3721 },
+            { "CveGeo": "080530006", "NomLoc": "El Porvenir", "Estab": 64, "Xcoord": -105.8767, "Ycoord": 31.2413 }
+        ];
+        
+        // Column definitions
+        const cveGeoColumn = "CveGeo";
+        const nomLocColumn = "NomLoc";
+        const estabColumn = "Estab";
+        const lngColumn = "Xcoord";
+        const latColumn = "Ycoord";
+        
+        // =====================================================
+        // MAP FUNCTIONALITY
+        // =====================================================
+        
+        // Initialize the map (centered on Chihuahua region)
+        const map = L.map('map').setView([30.8, -107.2], 7);
+        
+        // Add the tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        // Initialize variables
+        let markers;
+        let legend = null;
+        let currentFilteredData = embeddedData;
+        
+        // DOM elements
+        const localitySelect = document.getElementById('locality-select');
+        const estabFilter = document.getElementById('estab-filter');
+        const colorSelect = document.getElementById('color-select');
+        const maxRadiusInput = document.getElementById('max-radius');
+        const generateBtn = document.getElementById('generate-map');
+        const statusDiv = document.getElementById('status');
+        const toggleDataBtn = document.getElementById('toggle-data');
+        const dataTableContainer = document.getElementById('data-table-container');
+        const dataTable = document.getElementById('data-table');
+        
+        // Statistics elements
+        const localitiesCount = document.getElementById('localities-count');
+        const establishmentsTotal = document.getElementById('establishments-total');
+        const establishmentsAvg = document.getElementById('establishments-avg');
+        const maxEstablishment = document.getElementById('max-establishment');
+        
+        // Populate locality dropdown
+        function populateLocalityDropdown() {
+            const localities = [...new Set(embeddedData.map(row => row[nomLocColumn]))].sort();
+            
+            localities.forEach(locality => {
+                const option = document.createElement('option');
+                option.value = locality;
+                option.textContent = locality;
+                localitySelect.appendChild(option);
+            });
+        }
+        
+        // Custom cluster icon creator
+        function createCustomClusterIcon(cluster) {
+            let totalEstablishments = 0;
+            const markers = cluster.getAllChildMarkers();
+            
+            markers.forEach(marker => {
+                totalEstablishments += marker.establishmentValue || 0;
+            });
+            
+            const radius = Math.min(70, Math.max(25, Math.sqrt(totalEstablishments) / 8));
+            const color = document.getElementById('color-select').value;
+            
+            const iconHtml = `
+                <div class="custom-cluster" style="
+                    width: ${radius * 2}px; 
+                    height: ${radius * 2}px; 
+                    background: ${color};
+                    font-size: ${Math.max(11, radius / 2.5)}px;
+                ">
+                    ${totalEstablishments.toLocaleString()}
+                </div>
+            `;
+            
+            return L.divIcon({
+                html: iconHtml,
+                className: '',
+                iconSize: L.point(radius * 2, radius * 2)
+            });
+        }
+        
+        // Create marker cluster group
+        function createMarkerClusterGroup() {
+            return L.markerClusterGroup({
+                showCoverageOnHover: false,
+                zoomToBoundsOnClick: true,
+                spiderfyOnMaxZoom: true,
+                removeOutsideVisibleBounds: true,
+                iconCreateFunction: createCustomClusterIcon,
+                maxClusterRadius: 60
+            });
+        }
+        
+        // Initialize marker cluster group
+        markers = createMarkerClusterGroup();
+        map.addLayer(markers);
+        
+        // Filter data
+        function filterData() {
+            const selectedLocality = localitySelect.value;
+            const selectedEstabRange = estabFilter.value;
+            
+            let filteredData = embeddedData;
+            
+            // Filter by locality
+            if (selectedLocality !== "") {
+                filteredData = filteredData.filter(row => row[nomLocColumn] === selectedLocality);
+            }
+            
+            // Filter by establishment size
+            if (selectedEstabRange !== "") {
+                filteredData = filteredData.filter(row => {
+                    const estab = parseInt(row[estabColumn]);
+                    switch(selectedEstabRange) {
+                        case 'small': return estab >= 1 && estab <= 100;
+                        case 'medium': return estab >= 101 && estab <= 1000;
+                        case 'large': return estab >= 1001 && estab <= 10000;
+                        case 'very-large': return estab >= 10001;
+                        default: return true;
+                    }
+                });
+            }
+            
+            currentFilteredData = filteredData;
+            return filteredData;
+        }
+        
+        // Update statistics
+        function updateStatistics(data) {
+            const total = data.reduce((sum, row) => sum + parseInt(row[estabColumn]), 0);
+            const localities = data.length;
+            const average = localities > 0 ? (total / localities).toFixed(1) : 0;
+            const maxEstab = data.length > 0 ? Math.max(...data.map(row => parseInt(row[estabColumn]))) : 0;
+            const maxLocation = data.find(row => parseInt(row[estabColumn]) === maxEstab);
+            
+            localitiesCount.textContent = localities.toLocaleString();
+            establishmentsTotal.textContent = total.toLocaleString();
+            establishmentsAvg.textContent = average;
+            maxEstablishment.textContent = maxLocation ? `${maxEstab.toLocaleString()} (${maxLocation[nomLocColumn]})` : '--';
+        }
+        
+        // Generate map
+        function generateMap() {
+            const color = colorSelect.value;
+            const maxRadius = parseInt(maxRadiusInput.value) || 40;
+            
+            statusDiv.innerHTML = '<div style="color: #ffd700;">⚡ Generando mapa...</div>';
+            
+            try {
+                const dataToDisplay = filterData();
+                
+                // Clear existing markers
+                map.removeLayer(markers);
+                markers = createMarkerClusterGroup();
+                
+                if (dataToDisplay.length === 0) {
+                    statusDiv.innerHTML = '<div style="color: #ff6b6b;">⚠️ No hay datos para mostrar con los filtros seleccionados.</div>';
+                    map.addLayer(markers);
+                    updateStatistics([]);
+                    return;
+                }
+                
+                // Find min and max values for scaling
+                let minValue = Math.min(...dataToDisplay.map(row => parseInt(row[estabColumn])));
+                let maxValue = Math.max(...dataToDisplay.map(row => parseInt(row[estabColumn])));
+                let totalEstablishments = dataToDisplay.reduce((sum, row) => sum + parseInt(row[estabColumn]), 0);
+                
+                // Function to calculate radius based on value
+                const getRadius = (value) => {
+                    if (value <= 0) return 8;
+                    const normalized = (value - minValue) / (maxValue - minValue);
+                    return 8 + (normalized * (maxRadius - 8));
+                };
+                
+                // Add markers to the map
+                let validPoints = 0;
+                
+                dataToDisplay.forEach(row => {
+                    const lat = parseFloat(row[latColumn]);
+                    const lng = parseFloat(row[lngColumn]);
+                    const value = parseInt(row[estabColumn]);
+                    const locality = row[nomLocColumn] || '';
+                    const cveGeo = row[cveGeoColumn] || '';
+                    
+                    if (!isNaN(lat) && !isNaN(lng) && !isNaN(value)) {
+                        const radius = getRadius(value);
+                        const marker = L.circleMarker([lat, lng], {
+                            radius: radius,
+                            fillColor: color,
+                            color: '#2c3e50',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+                        
+                        marker.establishmentValue = value;
+                        
+                        let popupContent = `
+                            <div style="font-family: 'Segoe UI', sans-serif;">
+                                <h3 style="margin: 0 0 10px 0; color: #2c3e50; font-size: 16px;">${locality}</h3>
+                                <p style="margin: 5px 0; color: #555;"><strong>Clave Geográfica:</strong> ${cveGeo}</p>
+                                <p style="margin: 5px 0; color: #555;"><strong>Establecimientos:</strong> <span style="color: ${color}; font-weight: bold; font-size: 18px;">${value.toLocaleString()}</span></p>
+                                <p style="margin: 5px 0; color: #777; font-size: 12px;"><strong>Coordenadas:</strong> ${lat.toFixed(4)}, ${lng.toFixed(4)}</p>
+                            </div>
+                        `;
+                        
+                        marker.bindPopup(popupContent);
+                        markers.addLayer(marker);
+                        validPoints++;
+                    }
+                });
+                
+                // Add markers to map
+                map.addLayer(markers);
+                
+                // Fit bounds if we have points
+                if (validPoints > 0) {
+                    map.fitBounds(markers.getBounds(), { padding: [30, 30] });
+                }
+                
+                // Update status and statistics
+                statusDiv.innerHTML = `<div style="color: #2ecc71;">✅ Mapa generado exitosamente</div>
+                                      <div style="font-size: 12px; margin-top: 5px;">
+                                          ${validPoints.toLocaleString()} localidades • ${totalEstablishments.toLocaleString()} establecimientos
+                                      </div>`;
+                
+                updateStatistics(dataToDisplay);
+                
+                // Add legend
+                addLegend(minValue, maxValue, maxRadius, color);
+                
+                // Update data table if visible
+                if (!dataTableContainer.classList.contains('hidden')) {
+                    populateDataTable(dataToDisplay);
+                }
+                
+            } catch (error) {
+                statusDiv.innerHTML = `<div style="color: #e74c3c;">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        // Add legend
+        function addLegend(minValue, maxValue, maxRadius, color) {
+            if (legend) {
+                map.removeControl(legend);
+            }
+            
+            legend = L.control({ position: 'bottomright' });
+            
+            legend.onAdd = function() {
+                const div = L.DomUtil.create('div', 'legend');
+                div.innerHTML = `<h4>Establecimientos Planeados</h4>`;
+                
+                const values = [
+                    minValue,
+                    Math.round(minValue + (maxValue - minValue) * 0.33),
+                    Math.round(minValue + (maxValue - minValue) * 0.66),
+                    maxValue
+                ];
+                
+                values.forEach(value => {
+                    const radius = 8 + ((value - minValue) / (maxValue - minValue)) * (maxRadius - 8);
+                    div.innerHTML += `
+                        <div style="margin: 5px 0; display: flex; align-items: center;">
+                            <span class="legend-circle" style="width: ${radius * 2}px; height: ${radius * 2}px; background-color: ${color}; margin-right: 8px;"></span>
+                            <span>${value.toLocaleString()}</span>
+                        </div>
+                    `;
+                });
+                
+                return div;
+            };
+            
+            legend.addTo(map);
+        }
+        
+        // Populate data table
+        function populateDataTable(dataToShow = currentFilteredData) {
+            const thead = dataTable.querySelector('thead tr');
+            const tbody = dataTable.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            if (dataToShow.length > 0) {
+                dataToShow.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row[cveGeoColumn]}</td>
+                        <td>${row[nomLocColumn]}</td>
+                        <td>${parseInt(row[estabColumn]).toLocaleString()}</td>
+                        <td>${parseFloat(row[latColumn]).toFixed(4)}, ${parseFloat(row[lngColumn]).toFixed(4)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+        
+        // Event Listeners
+        
+        // Toggle data table visibility
+        toggleDataBtn.addEventListener('click', function() {
+            dataTableContainer.classList.toggle('hidden');
+            if (!dataTableContainer.classList.contains('hidden')) {
+                populateDataTable();
+            }
+        });
+        
+        // Generate map button click handler
+        generateBtn.addEventListener('click', generateMap);
+        
+        // Color select change handler
+        colorSelect.addEventListener('change', generateMap);
+        
+        // Locality select change handler
+        localitySelect.addEventListener('change', generateMap);
+        
+        // Establishment filter change handler
+        estabFilter.addEventListener('change', generateMap);
+        
+        // Max radius change handler
+        maxRadiusInput.addEventListener('change', generateMap);
+        
+        // Initialize on page load
+        window.onload = function() {
+            populateLocalityDropdown();
+            generateMap();
+        };
+    </script>
+</body>
+</html>
